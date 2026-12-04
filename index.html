@@ -142,7 +142,7 @@ button,input{font:inherit}
 .btn:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 .btn.hot{background:var(--amber);color:#150a00;border-color:var(--amber);font-weight:800}
 /* ---------- deal takeover ---------- */
-.over{position:fixed;inset:0;z-index:20;display:none;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:4vw;padding:5vw 6vw;overflow:hidden;background:#07080b url(assets/street-blur.jpg) center/cover}
+.over{position:fixed;inset:0;z-index:20;display:none;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:center;gap:3vw;padding:4vh 5vw;overflow:hidden;background:#07080b url(assets/street-blur.jpg) center/cover}
 .over::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 90% at 30% 50%,color-mix(in srgb,var(--c) 22%,rgba(0,0,0,.35)),rgba(0,0,0,.82) 75%)}
 .over.show{display:grid}
 .siren{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen}
@@ -160,7 +160,7 @@ button,input{font:inherit}
 .tape.t2 span{animation-direction:reverse}
 .over.show .tape{animation:tapein .5s .2s forwards}
 @keyframes tapein{to{opacity:.95}}
-.poster{position:relative;z-index:1;justify-self:center;width:min(100%,62vh);padding:14px 14px 0;background:#e8e0cc;box-shadow:0 20px 50px rgba(0,0,0,.7);transform:rotate(-3deg)}
+.poster{position:relative;z-index:1;justify-self:center;width:min(100%,74vh);padding:14px 14px 0;background:#e8e0cc;box-shadow:0 20px 50px rgba(0,0,0,.7);transform:rotate(-3deg)}
 .poster::before,.poster::after{content:"";position:absolute;width:90px;height:28px;background:rgba(235,225,190,.75);top:-12px}
 .poster::before{left:-20px;transform:rotate(-35deg)}.poster::after{right:-20px;transform:rotate(35deg)}
 .over.show .poster{animation:slam .7s cubic-bezier(.2,1.6,.4,1)}
@@ -294,11 +294,13 @@ async function rest(q){const r=await fetch(`${BASE}/rest/v1/${q}`,{headers:HDR,c
 async function api(action,body){const r=await fetch(`${BASE}/functions/v1/admin`,{method:'POST',headers:{...HDR,'content-type':'application/json'},body:JSON.stringify({...body,action})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Error '+r.status));return j}
 const dayKey=t=>new Date(t+10*H).toISOString().slice(0,10);
 const monthKey=()=>{const d=new Date(Date.now()+10*H);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')};
-let cfg={target:50,secs:20,photos:{},sound:true},deals=new Map(),mkey='',loadedAt=Date.now(),ready=false,soundOn=false,fails=0,prevTotal=0;
+let cfg={target:50,secs:30,photos:{},sound:true},deals=new Map(),mkey='',loadedAt=Date.now(),ready=false,soundOn=false,fails=0,prevTotal=0;
 const monthName=()=>{const d=new Date(Date.now()+10*H);return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)).toLocaleString('en-AU',{month:'long',year:'numeric',timeZone:'UTC'})};
 const ord=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
 const bneTime=t=>new Date(t).toLocaleString('en-AU',{timeZone:'Australia/Brisbane',weekday:'short',hour:'numeric',minute:'2-digit'});
-const img=k=>{const u=cfg.photos&&cfg.photos[k];return typeof u==='string'&&BASE&&u.startsWith(BASE+'/storage/v1/object/public/photos/')?u:''};
+// rep photos kept in this repo (assets/reps/<name>.jpg); a photo uploaded in Controls takes priority
+const LOCAL_PHOTOS={};
+const img=k=>{const u=cfg.photos&&cfg.photos[k];return typeof u==='string'&&BASE&&u.startsWith(BASE+'/storage/v1/object/public/photos/')?u:(LOCAL_PHOTOS[k]||'')};
 const rnd=(a,b)=>a+Math.random()*(b-a);
 // photo into an element (keeps the racer face crop when there's no photo)
 function photoInto(el,r){const u=img(r.k);if(el.dataset.u===u)return;el.dataset.u=u;el.textContent='';if(u){const i=new Image();i.src=u;i.alt=r.name;el.append(i)}}
@@ -375,7 +377,7 @@ function next(){clearTimeout(timer);const d=queue.shift();if(!d){$('over').class
  if(!calm){document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');
   setTimeout(()=>{burst(innerWidth*.08,innerHeight*.92,80);burst(innerWidth*.92,innerHeight*.92,80)},250);setTimeout(()=>burst(innerWidth*.55,innerHeight*.35,lapDone?200:100),900);if(lapDone)rain(3000)}
  const rd=$('rd-'+r.k);rd.classList.remove('boost');void rd.offsetWidth;rd.classList.add('boost');setTimeout(()=>rd.classList.remove('boost'),4000);
- const secs=Math.min(60,Math.max(5,Number(cfg.secs)||20)),cd=$('cd');cd.style.transition='none';cd.style.width='100%';void cd.offsetWidth;cd.style.transition=`width ${secs}s linear`;cd.style.width='0';
+ const secs=Math.min(60,Math.max(5,Number(cfg.secs)||30)),cd=$('cd');cd.style.transition='none';cd.style.width='100%';void cd.offsetWidth;cd.style.transition=`width ${secs}s linear`;cd.style.width='0';
  if(soundOn&&cfg.sound)horn(lapDone);timer=setTimeout(next,secs*1000)}
 $('over').addEventListener('click',next);
 function showWinner(){const s=stats();const top=REPS.filter(r=>s.top>0&&s.c[r.k]===s.top);if(!top.length)return;const r=top[0],o=$('over');clearTimeout(timer);showing=true;
@@ -399,7 +401,7 @@ async function poll(){try{const mk=monthKey();
   const [rows,sets]=await Promise.all([rest(`deals?select=deal_id,rep,stage,at,test&month=eq.${mk}&order=at`),rest('settings?select=target,secs,sound,photos,last_sync,last_poll,last_error&id=eq.1')]);
   const s0=sets[0]||{},now=Date.now();fails=0;
   if(mk!==mkey){mkey=mk;deals=new Map();ready=false;prevTotal=0}
-  cfg={target:Number(s0.target)||50,secs:Number(s0.secs)||20,sound:s0.sound!==false,photos:s0.photos||{}};
+  cfg={target:Number(s0.target)||50,secs:Number(s0.secs)||30,sound:s0.sound!==false,photos:s0.photos||{}};
   if(!cfgShown){$('tgt').value=cfg.target;$('secs').value=cfg.secs;$('horn').checked=cfg.sound;cfgShown=true}
   const seen=new Set(),fresh=[];
   for(const r of rows){const d={id:r.deal_id,rep:r.rep,stage:String(r.stage).slice(0,40),at:Number(r.at),test:!!r.test};if(!BY_K[d.rep])continue;seen.add(d.id);
