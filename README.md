@@ -12,7 +12,7 @@ A live sales race for the office TVs. Reps push shopping trolleys down a midnigh
 - Only moves in the current month count, Brisbane time.
 - Credit goes to the racer who moved it. If an admin or automation moved it, credit goes to the deal owner.
 - Each deal counts once per month.
-- Racers: Ryan (ActiveCampaign user 15), Timmy (11), Bailey (25), Lior (26). The roster lives in `REPS`, at the top of `supabase/functions/sync/index.ts` and at the top of the script in `index.html`.
+- Racers: Ryan (ActiveCampaign user 15), Timmy (11), Bailey (25), Lior (26), Preston (17). The roster lives in `REPS`, at the top of `supabase/functions/sync/index.ts` and at the top of the script in `index.html`.
 
 ## Set-up
 
@@ -44,7 +44,7 @@ Open the site with `?admin=1` on the end of the address, then click **Controls**
 - Scrolling skyline, palms and streetlights.
 - Moving road lines, spinning trolley wheels and exhaust puffs.
 - The leader gets a crown and a flame trail.
-- Every 5 deals is a lap, shown with lap pips. The crew target bar has a sheen and fires confetti at 25%, 50%, 75% and 100%.
+- Every 5 deals is a lap, shown with lap pips. The crew target bar has a sheen and fires confetti at 25%, 50%, 75% and 100% of the daily crew goal (50 a day, set in Controls).
 - Every deal triggers a full-screen takeover: a flash, the photo slams in, "DEAL DONE!" sprays on and the numbers count up. Confetti fires, the screen shakes, the horn sounds and that rep's trolley gets a nitro boost. Deals that land close together queue up.
 - Lap-complete deals get a bigger celebration.
 - A ticker along the bottom shows the latest deals.

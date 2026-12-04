@@ -1,6 +1,5 @@
-// Fill these in from Supabase: Project Settings > API (or Data API).
-// The anon/publishable key is safe to publish: the database only lets it READ the board.
+// Supabase project "deal-race". This key is the public, read-only one: the database only lets it read the board.
 window.RACE = {
-  supabaseUrl: 'https://YOUR-PROJECT-REF.supabase.co',
-  supabaseAnonKey: 'YOUR-ANON-KEY',
+  supabaseUrl: 'https://vdcaeggsswkhsxgjnfjx.supabase.co',
+  supabaseAnonKey: 'sb_publishable_-GiL4Wvn6dDZFtE7n4jvFQ_6M7SIF9w',
 };

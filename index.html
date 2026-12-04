@@ -20,7 +20,7 @@ body.tv{cursor:none}
 body.shake{animation:shake .5s}
 @keyframes shake{20%{transform:translate(-8px,4px)}40%{transform:translate(7px,-5px)}60%{transform:translate(-5px,-3px)}80%{transform:translate(4px,3px)}}
 /* scoreboard */
-.top{position:relative;z-index:3;padding:14px max(3vw,14px) 10px;background:linear-gradient(#120a05,#0b0b0d);display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px 32px;align-items:center}
+.top{position:relative;z-index:3;padding:14px max(3vw,14px) 10px;background:linear-gradient(#120a05,#0b0b0d);display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:10px 32px;align-items:center}
 .brand h1{margin:0;font:400 clamp(28px,3.4vw,54px)/1 Anton,Impact,sans-serif;letter-spacing:.5px}
 .brand h1 span{color:var(--sodium);text-shadow:0 0 24px rgba(255,138,31,.55)}
 .brand p{margin:4px 0 0;color:var(--dim);font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -52,7 +52,7 @@ body.shake{animation:shake .5s}
 .win{animation:flick 3s steps(1) infinite}
 @keyframes flick{40%{opacity:.25}55%{opacity:1}}
 /* lanes */
-.track{flex:1;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));background:var(--asph);position:relative}
+.track{flex:1;display:grid;grid-template-rows:repeat(5,minmax(0,1fr));background:var(--asph);position:relative}
 .lane{display:grid;grid-template-columns:minmax(230px,23%) minmax(0,1fr);position:relative;border-bottom:3px solid #0e0e10}
 .lane:last-child{border-bottom:0}
 .card{position:relative;z-index:2;display:flex;align-items:center;gap:14px;padding:8px 14px;background:linear-gradient(90deg,#121215 70%,#12121500);border-left:6px solid var(--c)}
@@ -169,8 +169,9 @@ button,input{font:inherit}
   <p><span class="dot" id="dot"></span><span id="live">Connecting…</span><span>·</span><span id="month"></span></p></div>
  <div></div>
  <div class="stat lead"><small>Top hustler</small><b id="leader">—</b></div>
- <div class="stat"><small>Crew total</small><b id="total">0</b></div>
- <div class="target"><div class="bar" aria-label="Team progress to monthly target"><i id="fill" style="width:0"></i></div><div class="ticks" id="ticks"></div></div>
+ <div class="stat"><small>Today’s crew goal</small><b id="total">0</b></div>
+ <div class="stat"><small>This month</small><b id="mtotal">0</b></div>
+ <div class="target"><div class="bar" aria-label="Crew progress to today’s goal"><i id="fill" style="width:0"></i></div><div class="ticks" id="ticks"></div></div>
 </header>
 <div class="horizon" aria-hidden="true"><div class="sun"></div><div class="layer far" id="far"></div><div class="layer mid" id="mid"></div><div class="layer near" id="near"></div></div>
 <main class="track" id="track"></main>
@@ -189,7 +190,7 @@ button,input{font:inherit}
  <h3>Display</h3>
  <div class="grid2"><button class="btn" id="win" type="button">Show winner</button><button class="btn" id="snd" type="button">Sound: off</button></div>
  <h3>Settings</h3>
- <label>Monthly crew target <input type="number" id="tgt" min="5" step="5"></label>
+ <label>Daily crew goal <input type="number" id="tgt" min="1" step="1"></label>
  <label>Deal takeover (seconds) <input type="number" id="secs" min="5" max="60"></label>
  <label>Horn on new deals <input type="checkbox" id="horn" style="width:24px;height:24px"></label>
  <button class="btn" id="saveCfg" type="button">Save settings</button>
@@ -210,7 +211,7 @@ button,input{font:inherit}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const REPS=[{k:'ryan',name:'Ryan',c:'#ff8a1f'},{k:'timmy',name:'Timmy',c:'#c6ff3d'},{k:'bailey',name:'Bailey',c:'#ff4fa3'},{k:'lior',name:'Lior',c:'#4fd6ff'}];
+const REPS=[{k:'ryan',name:'Ryan',c:'#ff8a1f'},{k:'timmy',name:'Timmy',c:'#c6ff3d'},{k:'bailey',name:'Bailey',c:'#ff4fa3'},{k:'lior',name:'Lior',c:'#4fd6ff'},{k:'preston',name:'Preston',c:'#b48cff'}];
 const BY_K=Object.fromEntries(REPS.map(r=>[r.k,r])),LAP=5,H=3600e3;
 const $=id=>document.getElementById(id);
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -218,8 +219,9 @@ const R=window.RACE||{};const BASE=String(R.supabaseUrl||'').replace(/\/+$/,''),
 const HDR={apikey:KEY,Authorization:'Bearer '+KEY};
 async function rest(q){const r=await fetch(`${BASE}/rest/v1/${q}`,{headers:HDR,cache:'no-store'});if(!r.ok)throw new Error('Error '+r.status);return r.json()}
 async function api(action,body){const r=await fetch(`${BASE}/functions/v1/admin`,{method:'POST',headers:{...HDR,'content-type':'application/json'},body:JSON.stringify({...body,action})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Error '+r.status));return j}
+const dayKey=t=>new Date(t+10*H).toISOString().slice(0,10);
 const monthKey=()=>{const d=new Date(Date.now()+10*H);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')};
-let cfg={target:200,secs:20,photos:{},sound:true},deals=new Map(),mkey='',loadedAt=Date.now(),ready=false,soundOn=false,fails=0,prevCount={},prevTotal=0;
+let cfg={target:50,secs:20,photos:{},sound:true},deals=new Map(),mkey='',loadedAt=Date.now(),ready=false,soundOn=false,fails=0,prevCount={},prevTotal=0;
 const monthName=()=>{const d=new Date(Date.now()+10*H);return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)).toLocaleString('en-AU',{month:'long',year:'numeric',timeZone:'UTC'})};
 const ord=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
 const bneTime=t=>new Date(t).toLocaleString('en-AU',{timeZone:'Australia/Brisbane',weekday:'short',hour:'numeric',minute:'2-digit'});
@@ -254,15 +256,16 @@ if(!calm)setInterval(()=>{REPS.forEach(r=>{const rd=$('rd-'+r.k),road=$('road-'+
 
 function stats(){const c=Object.fromEntries(REPS.map(r=>[r.k,0]));let last=null;for(const d of deals.values()){if(c[d.rep]==null)continue;c[d.rep]++;if(!last||d.at>last.at)last=d}
  const sorted=REPS.map(r=>({r,n:c[r.k]})).sort((a,b)=>b.n-a.n);const rank={};sorted.forEach(s=>{rank[s.r.k]=1+sorted.filter(o=>o.n>s.n).length});
- return{c,rank,total:Object.values(c).reduce((a,b)=>a+b,0),last,top:sorted[0].n}}
-function render(){const s=stats(),t=Math.max(5,Number(cfg.target)||200);
+ const today=dayKey(Date.now());let day=0;for(const d of deals.values())if(BY_K[d.rep]&&dayKey(d.at)===today)day++;
+ return{c,rank,total:Object.values(c).reduce((a,b)=>a+b,0),day,last,top:sorted[0].n}}
+function render(){const s=stats(),t=Math.max(1,Number(cfg.target)||50);
  REPS.forEach(r=>{const n=s.c[r.k],el=$('n-'+r.k);if(el.textContent!==String(n)){el.textContent=n;if(ready){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}}
   const p=$('ps-'+r.k);p.textContent=n?ord(s.rank[r.k]):'–';$('ln-'+r.k).classList.toggle('lead',n>0&&s.rank[r.k]===1);
   const inLap=n%LAP,done=Math.floor(n/LAP);[...$('pp-'+r.k).children].forEach((i,j)=>i.classList.toggle('on',j<inLap));
   $('lp-'+r.k).textContent=`Lap ${done+1} · ${LAP-inLap} to go`;$('lt-'+r.k).textContent=done?`🏁 ×${done}`:'';
   $('rd-'+r.k).style.left=`calc(10% + ${inLap/LAP*78}%)`;face($('fc-'+r.k),r);face($('rf-'+r.k),r);const pf=$('pf-'+r.k);if(pf)face(pf,r)});
  const leaders=REPS.filter(r=>s.top>0&&s.c[r.k]===s.top).map(r=>r.name);$('leader').textContent=leaders.length?leaders.join(' & '):'Anyone’s race';
- $('total').textContent=`${s.total} / ${t}`;$('fill').style.width=Math.min(100,s.total/t*100)+'%';
+ $('total').textContent=`${s.day} / ${t}`;$('mtotal').textContent=s.total;$('fill').style.width=Math.min(100,s.day/t*100)+'%';
  $('ticks').innerHTML=[0.25,0.5,0.75,1].map(f=>`<span style="left:${f*100}%">${Math.round(t*f)}</span>`).join('');
  $('month').textContent=monthName();$('snd').textContent='Sound: '+(soundOn?'on':'off');
  const recent=[...deals.values()].sort((a,b)=>b.at-a.at).slice(0,12);const tk=$('tick');
@@ -270,8 +273,8 @@ function render(){const s=stats(),t=Math.max(5,Number(cfg.target)||200);
  recent.forEach((d,i)=>{const b=document.createElement('b');b.textContent=BY_K[d.rep].name;b.style.color=BY_K[d.rep].c;tk.append(i?'     ✦     ':'',b,` moved a deal to ${d.stage}${d.test?' (test)':''} · ${bneTime(d.at)}`)});
  tk.style.setProperty('--d',Math.max(25,recent.length*7)+'s');
  // milestone fireworks on the crew bar
- if(ready&&s.total>prevTotal){for(const f of [.25,.5,.75,1])if(prevTotal<t*f&&s.total>=t*f)setTimeout(()=>{burst(innerWidth*Math.min(f,.97),90,160);if(f===1)rain(4000)},400)}
- prevTotal=s.total}
+ if(ready&&s.day>prevTotal){for(const f of [.25,.5,.75,1])if(prevTotal<t*f&&s.day>=t*f)setTimeout(()=>{burst(innerWidth*Math.min(f,.97),90,160);if(f===1)rain(4000)},400)}
+ prevTotal=s.day}
 
 // ---------- particles ----------
 const cv=$('fx'),cx=cv.getContext('2d');let parts=[],raf=0;
@@ -291,11 +294,11 @@ function countUp(el,to){if(calm){el.textContent=to;return}const from=Math.max(0,
 function show(o){o.classList.remove('show');void o.offsetWidth;o.classList.add('show')}
 function next(){clearTimeout(timer);const d=queue.shift();if(!d){$('over').classList.remove('show');showing=false;return}
  showing=true;const r=BY_K[d.rep],s=stats(),o=$('over'),n=s.c[r.k],lapDone=n>0&&n%LAP===0;o.style.setProperty('--c',r.c);face($('bigFace'),r);
- const m=$('msg');m.innerHTML='<span class="kick"></span><h2></h2><p></p><div class="row"><div><b></b><small>this month</small></div><div><b></b><small>crew total</small></div><div><b></b><small>position</small></div></div>';
+ const m=$('msg');m.innerHTML='<span class="kick"></span><h2></h2><p></p><div class="row"><div><b></b><small>this month</small></div><div><b></b><small>crew today</small></div><div><b></b><small>position</small></div></div>';
  m.querySelector('.kick').textContent=d.test?'TEST DEAL':lapDone?`LAP ${n/LAP} DONE!`:'DEAL DONE!';m.querySelector('h2').textContent=r.name.toUpperCase();m.querySelector('p').textContent=d.test?'Just a test':`Moved a deal to ${d.stage}`;
  $('stamp').textContent=s.rank[r.k]===1?'TOP HUSTLER':d.stage.toUpperCase();
  const b=m.querySelectorAll('.row b');b[2].textContent=ord(s.rank[r.k]);
- $('q').textContent=queue.length?`+${queue.length} more coming`:'';show(o);setTimeout(()=>{countUp(b[0],n);countUp(b[1],s.total)},800);
+ $('q').textContent=queue.length?`+${queue.length} more coming`:'';show(o);setTimeout(()=>{countUp(b[0],n);countUp(b[1],s.day)},800);
  if(!calm){document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');
   setTimeout(()=>{burst(innerWidth*.08,innerHeight*.9,90);burst(innerWidth*.92,innerHeight*.9,90)},250);setTimeout(()=>burst(innerWidth*.5,innerHeight*.35,lapDone?220:110),900);if(lapDone)rain(3000)}
  const rd=$('rd-'+r.k);rd.classList.remove('boost');void rd.offsetWidth;rd.classList.add('boost');setTimeout(()=>rd.classList.remove('boost'),4000);
@@ -321,13 +324,13 @@ async function poll(){try{const mk=monthKey();
   const [rows,sets]=await Promise.all([rest(`deals?select=deal_id,rep,stage,at,test&month=eq.${mk}&order=at`),rest('settings?select=target,secs,sound,photos,last_sync,last_poll,last_error&id=eq.1')]);
   const s0=sets[0]||{},now=Date.now();fails=0;
   if(mk!==mkey){mkey=mk;deals=new Map();ready=false;prevTotal=0}
-  cfg={target:Number(s0.target)||200,secs:Number(s0.secs)||20,sound:s0.sound!==false,photos:s0.photos||{}};
+  cfg={target:Number(s0.target)||50,secs:Number(s0.secs)||20,sound:s0.sound!==false,photos:s0.photos||{}};
   if(!cfgShown){$('tgt').value=cfg.target;$('secs').value=cfg.secs;$('horn').checked=cfg.sound;cfgShown=true}
   const seen=new Set(),fresh=[];
   for(const r of rows){const d={id:r.deal_id,rep:r.rep,stage:String(r.stage).slice(0,40),at:Number(r.at),test:!!r.test};if(!BY_K[d.rep])continue;seen.add(d.id);
    if(ready&&!deals.has(d.id)&&d.at>loadedAt-15*60e3)fresh.push(d);deals.set(d.id,d)}
   for(const id of [...deals.keys()])if(!seen.has(id))deals.delete(id);
-  if(!ready){prevTotal=stats().total}
+  if(!ready){prevTotal=stats().day}
   ready=true;render();fresh.sort((a,b)=>a.at-b.at).forEach(enqueue);
   const lastSync=Number(s0.last_sync)||0;
   setLive(now-lastSync<5*60e3?'on':'warn',now-lastSync<5*60e3?'Live':'Live · ActiveCampaign sync is behind');
@@ -360,8 +363,8 @@ if(!BASE||!KEY||/YOUR-/.test(BASE+KEY)){setLive('warn','Add your Supabase detail
 else{poll();setInterval(poll,15000);
  try{if(window.supabase){const sb=window.supabase.createClient(BASE,KEY);sb.channel('race').on('postgres_changes',{event:'*',schema:'public',table:'deals'},()=>poll()).on('postgres_changes',{event:'*',schema:'public',table:'settings'},()=>poll()).subscribe()}}catch(e){}}
 // demo mode for previews: add #demo to the address
-if(location.hash==='#demo'){ready=true;cfg.target=60;cfg.secs=10;const ks=REPS.map(r=>r.k);[7,4,9,2].forEach((n,i)=>{for(let j=0;j<n;j++)deals.set(ks[i]+j,{id:ks[i]+j,rep:ks[i],stage:j%2?'Play Contacted':'Credit Check',at:Date.now()-(j+1)*H*i,test:false})});prevTotal=stats().total;render();setLive('on','Demo');
- setInterval(()=>{const k=ks[(Math.random()*4)|0],d={id:'d'+Date.now(),rep:k,stage:Math.random()<.5?'Credit Check':'Play Contacted',at:Date.now(),test:false};deals.set(d.id,d);render();enqueue(d)},16000)}
+if(location.hash==='#demo'){ready=true;cfg.target=50;cfg.secs=10;const ks=REPS.map(r=>r.k);[7,4,9,2,11].forEach((n,i)=>{for(let j=0;j<n;j++)deals.set(ks[i]+j,{id:ks[i]+j,rep:ks[i],stage:j%2?'Play Contacted':'Credit Check',at:Date.now()-(j+1)*H*(i%3)/3,test:false})});prevTotal=stats().day;render();setLive('on','Demo');
+ setInterval(()=>{const k=ks[(Math.random()*ks.length)|0],d={id:'d'+Date.now(),rep:k,stage:Math.random()<.5?'Credit Check':'Play Contacted',at:Date.now(),test:false};deals.set(d.id,d);render();enqueue(d)},16000)}
 }
 </script>
 </body>

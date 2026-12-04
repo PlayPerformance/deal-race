@@ -1,7 +1,7 @@
 // PLAY PERFORMANCE DEAL RACE: admin actions (test deals, settings, photos). Every action needs ADMIN_PIN.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
-const REPS = ['ryan', 'timmy', 'bailey', 'lior'];
+const REPS = ['ryan', 'timmy', 'bailey', 'lior', 'preston'];
 const BNE = 10 * 3600e3;
 const monthKey = (t: number) => { const d = new Date(t + BNE); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, apikey, content-type', 'access-control-allow-methods': 'POST, OPTIONS' };
@@ -25,7 +25,7 @@ Deno.serve(async req => {
     return reply({ ok: true });
   }
   if (b.action === 'config') {
-    const target = Math.max(5, Math.min(10000, Number(b.target) || 200)), secs = Math.max(5, Math.min(60, Number(b.secs) || 20));
+    const target = Math.max(1, Math.min(10000, Number(b.target) || 50)), secs = Math.max(5, Math.min(60, Number(b.secs) || 20));
     await sb.from('settings').update({ target, secs, sound: !!b.sound }).eq('id', 1);
     return reply({ ok: true });
   }

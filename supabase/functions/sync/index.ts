@@ -4,13 +4,13 @@
 // Play Contacted (Forge Finance Pipe, stage 124) this month, Brisbane time.
 // Credit goes to the racer who moved it, else the deal owner. Each deal counts once per month.
 //
-// Secrets: AC_URL, AC_KEY, CRON_SECRET  (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are provided by Supabase)
+// Secrets: AC_URL, AC_KEY  (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are provided by Supabase)
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
-const REPS: Record<string, string> = { '15': 'ryan', '11': 'timmy', '25': 'bailey', '26': 'lior' };
+const REPS: Record<string, string> = { '15': 'ryan', '11': 'timmy', '25': 'bailey', '26': 'lior', '17': 'preston' };
 const STAGES: Record<string, string> = { '63': 'Credit Check', '124': 'Play Contacted' };
 const GROUPS = [7, 8];
-const H = 3600e3, BNE = 10 * H, TIME_BUDGET = 110e3;
+const H = 3600e3, BNE = 10 * H, TIME_BUDGET = 50e3, VER = 2; // runs every minute, so stay under 60s
 
 const monthKey = (t: number) => { const d = new Date(t + BNE); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
 const monthStart = (t: number) => { const d = new Date(t + BNE); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - BNE; };
@@ -18,8 +18,9 @@ const iso = (t: number) => new Date(t).toISOString().replace(/\.\d+Z$/, '+00:00'
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 Deno.serve(async req => {
-  if (req.headers.get('x-cron-secret') !== Deno.env.get('CRON_SECRET')) return new Response('Forbidden', { status: 403 });
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  const { data: ck } = await sb.from('cron_key').select('k').eq('id', 1).single(); // private table, written by the database itself
+  if (!ck?.k || req.headers.get('x-cron-secret') !== ck.k) return new Response('Forbidden', { status: 403 });
   const base = String(Deno.env.get('AC_URL') || '').replace(/\/+$/, ''), key = Deno.env.get('AC_KEY') || '';
   const started = Date.now();
 
@@ -51,7 +52,7 @@ Deno.serve(async req => {
       const ids = list.map(d => String(d.id)).filter(id => !have.has(id));
       const seen = new Map<string, string>();
       for (let i = 0; i < ids.length; i += 200) {
-        const { data } = await sb.from('checked').select('deal_id,mdate').in('deal_id', ids.slice(i, i + 200));
+        const { data } = await sb.from('checked').select('deal_id,mdate').eq('ver', VER).in('deal_id', ids.slice(i, i + 200));
         (data || []).forEach(r => seen.set(r.deal_id, r.mdate));
       }
       let finished = true;
@@ -69,7 +70,7 @@ Deno.serve(async req => {
           await sb.from('deals').upsert({ id: `${monthKey(at)}:${id}`, month: monthKey(at), deal_id: id, rep: REPS[String(hit.userid)] || REPS[String(d.owner)], stage: STAGES[hit.dataAction], at, test: false }, { onConflict: 'id', ignoreDuplicates: true });
           have.add(id);
         }
-        await sb.from('checked').upsert({ deal_id: id, mdate: String(d.mdate) });
+        await sb.from('checked').upsert({ deal_id: id, mdate: String(d.mdate), ver: VER });
         await sleep(200); // ActiveCampaign allows about 5 requests a second
       }
       if (!finished) break; // carry on next minute; checked deals are skipped
