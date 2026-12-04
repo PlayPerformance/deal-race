@@ -152,6 +152,8 @@ button,input{font:inherit}
 .big .l2{-webkit-mask:radial-gradient(ellipse 34% 62% at var(--fx) var(--fy),#000 50%,transparent 76%);mask:radial-gradient(ellipse 34% 62% at var(--fx) var(--fy),#000 50%,transparent 76%);filter:drop-shadow(0 14px 30px rgba(0,0,0,.7)) contrast(1.06);animation:plxB 30s ease-in-out forwards}
 @keyframes plxA{0%{transform:scale(1.02) translate(2.5%,1%)}100%{transform:scale(1.12) translate(-3%,-1.5%)}}
 @keyframes plxB{0%{transform:scale(1.04) translate(-2%,.5%)}100%{transform:scale(1.18) translate(3%,-1%)}}
+.big img.solo{animation:solo 30s ease-out forwards;filter:contrast(1.05)}
+@keyframes solo{0%{transform:scale(1) translate(0,0)}100%{transform:scale(1.1) translate(-2%,1.5%)}}
 .big img.sprite{left:auto;top:auto;right:6%;bottom:6%;width:auto;height:84%;object-fit:contain;filter:drop-shadow(0 0 30px color-mix(in srgb,var(--c) 60%,transparent)) drop-shadow(0 20px 20px rgba(0,0,0,.7));animation:plxB 30s ease-in-out forwards}
 .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.82) 0%,rgba(0,0,0,.45) 34%,rgba(0,0,0,0) 62%),linear-gradient(0deg,rgba(0,0,0,.7),transparent 40%),radial-gradient(120% 100% at 60% 40%,transparent 55%,rgba(0,0,0,.6))}
 .siren{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen}
@@ -194,7 +196,7 @@ button,input{font:inherit}
 .msg .row b{display:block;font:400 clamp(44px,4.8vw,84px)/1 Anton,Impact,sans-serif;text-shadow:0 4px 0 #000}
 .msg .row small{color:#ddd;font-size:clamp(14px,1.2vw,18px);text-shadow:0 1px 3px #000}
 .cd{position:absolute;z-index:2;left:0;bottom:0;height:8px;background:var(--c)}
-.queue{position:absolute;z-index:2;right:24px;top:20px;color:var(--dim);font-size:16px}
+.queue{position:absolute;z-index:2;right:24px;bottom:10vh;text-shadow:0 1px 3px #000;color:var(--dim);font-size:16px}
 #fx{position:fixed;inset:0;z-index:25;pointer-events:none;width:100%;height:100%}
 /* ---------- controls ---------- */
 .panel{position:fixed;right:0;top:0;bottom:0;width:min(420px,100vw);z-index:30;background:#121215;border-left:2px solid var(--amber);padding:18px;overflow:auto;transform:translateX(105%);transition:transform .25s}
@@ -353,7 +355,8 @@ function render(){const s=stats(),t=Math.max(1,Number(cfg.target)||50);
  tk.textContent='';if(!recent.length)tk.textContent='Waiting for the first deal of the month…';
  recent.forEach((d,i)=>{const b=document.createElement('b');b.textContent=BY_K[d.rep].name;b.style.color=BY_K[d.rep].c;tk.append(i?'     ✦     ':'',b,` moved a deal to ${d.stage}${d.test?' (test)':''} · ${bneTime(d.at)}`)});
  tk.style.setProperty('--d',Math.max(25,recent.length*7)+'s');
- if(ready&&s.day>prevTotal){for(const f of [.25,.5,.75,1])if(prevTotal<t*f&&s.day>=t*f)setTimeout(()=>{burst(innerWidth*Math.min(f,.97),90,160);if(f===1)rain(4000)},400)}
+ if(ready&&s.day>prevTotal){for(let m=Math.floor(prevTotal/5)*5+5;m<=s.day;m+=5)if(m<t)enqueue({type:'nearly',n:m,t});
+  for(const f of [.25,.5,.75,1])if(prevTotal<t*f&&s.day>=t*f)setTimeout(()=>{burst(innerWidth*Math.min(f,.97),90,160);if(f===1)rain(4000)},400)}
  prevTotal=s.day}
 
 // ---------- particles: confetti and cash ----------
@@ -382,7 +385,13 @@ function poster(r){const b=$('bigFace');b.textContent='';const pi=posterImg(r.k)
   for(const c of ['l1','l2']){const i=new Image();i.src=pi.src;i.alt=c==='l2'?r.name:'';i.className=c;b.append(i)}}
  else{const i=new Image();i.src='assets/racer.webp';i.className='sprite';i.alt=r.name;b.append(i)}
  const line=(t)=>(t+'   ★   ').repeat(14);$('tape1').textContent=line('DEAL CLOSED');$('tape2').textContent=line(r.name.toUpperCase()+' STRIKES AGAIN')}
+function nearly(d){const o=$('over'),b=$('bigFace');o.style.setProperty('--c','#ffad42');o.classList.remove('right','topside');b.textContent='';
+ {const i=new Image();i.src='assets/nearly.jpg';i.alt='Not yet boys, soon';i.className='solo';b.append(i)}
+ $('tape1').textContent=('NOT YET BOYS   ★   SOON   ★   ').repeat(10);$('tape2').textContent=(`${d.t-d.n} TO GO   ★   `).repeat(14);$('stamp').textContent='';
+ const m=$('msg');m.innerHTML='<span class="kick"></span><h2></h2><p></p>';m.querySelector('.kick').textContent='NEARLY THERE!';m.querySelector('h2').textContent=`${d.n}/${d.t}`;m.querySelector('p').textContent=`Crew deals today · ${d.t-d.n} to go`;
+ show(o);if(!calm)setTimeout(()=>burst(innerWidth*.3,innerHeight*.35,90),700);if(soundOn&&cfg.sound)horn(false)}
 function next(){clearTimeout(timer);const d=queue.shift();if(!d){$('over').classList.remove('show');showing=false;return}
+ if(d.type==='nearly'){showing=true;nearly(d);const secs=Math.min(60,Math.max(5,Number(cfg.secs)||30)),cd=$('cd');cd.style.transition='none';cd.style.width='100%';void cd.offsetWidth;cd.style.transition=`width ${secs}s linear`;cd.style.width='0';$('q').textContent=queue.length?`+${queue.length} more coming`:'';timer=setTimeout(next,secs*1000);return}
  showing=true;const r=BY_K[d.rep],s=stats(),o=$('over'),n=s.c[r.k],lapDone=n>0&&n%LAP===0;o.style.setProperty('--c',r.c);poster(r);
  const m=$('msg');m.innerHTML='<span class="kick"></span><h2></h2><p></p><div class="row"><div><b></b><small>this month</small></div><div><b></b><small>crew today</small></div><div><b></b><small>position</small></div></div>';
  m.querySelector('.kick').textContent=d.test?'TEST DEAL':lapDone?`LAP ${n/LAP} DONE!`:'DEAL DONE!';m.querySelector('h2').textContent=r.name.toUpperCase();m.querySelector('p').textContent=d.test?'Just a test':'';
@@ -423,7 +432,7 @@ async function poll(){try{const mk=monthKey();
    if(ready&&!deals.has(d.id)&&d.at>loadedAt-15*60e3)fresh.push(d);deals.set(d.id,d)}
   for(const id of [...deals.keys()])if(!seen.has(id))deals.delete(id);
   if(!ready){prevTotal=stats().day}
-  ready=true;render();fresh.sort((a,b)=>a.at-b.at).forEach(enqueue);
+  ready=true;fresh.sort((a,b)=>a.at-b.at).forEach(enqueue);render();
   const lastSync=Number(s0.last_sync)||0;
   setLive(now-lastSync<5*60e3?'on':'warn',now-lastSync<5*60e3?'Live':'Live · ActiveCampaign sync is behind');
   if(!hold)say(lastSync?`Last pulled from ActiveCampaign at ${new Date(lastSync).toLocaleTimeString('en-AU',{timeZone:'Australia/Brisbane',hour:'numeric',minute:'2-digit'})}.${now-(Number(s0.last_poll)||0)>10*60e3?' Still catching up on earlier deals this month.':''}${s0.last_error?' Last problem: '+s0.last_error:''}`:'Waiting for the first ActiveCampaign sync (runs every minute).')}
@@ -457,7 +466,7 @@ else if(!demo){poll();setInterval(poll,15000);
  try{if(window.supabase){const sb=window.supabase.createClient(BASE,KEY);sb.channel('race').on('postgres_changes',{event:'*',schema:'public',table:'deals'},()=>poll()).on('postgres_changes',{event:'*',schema:'public',table:'settings'},()=>poll()).subscribe()}}catch(e){}}
 // demo mode for previews: add #demo to the address
 if(demo){ready=true;cfg.target=50;cfg.secs=10;const ks=REPS.map(r=>r.k);[7,4,9,2,11].forEach((n,i)=>{for(let j=0;j<n;j++)deals.set(ks[i]+j,{id:ks[i]+j,rep:ks[i],stage:j%2?'Play Contacted':'Credit Check',at:Date.now()-(j+1)*H*(i%3)/3,test:false})});prevTotal=stats().day;render();setLive('on','Demo');
- setInterval(()=>{const k=ks[(Math.random()*ks.length)|0],d={id:'d'+Date.now(),rep:k,stage:Math.random()<.5?'Credit Check':'Play Contacted',at:Date.now(),test:false};deals.set(d.id,d);render();enqueue(d)},16000)}
+ setInterval(()=>{const k=ks[(Math.random()*ks.length)|0],d={id:'d'+Date.now(),rep:k,stage:Math.random()<.5?'Credit Check':'Play Contacted',at:Date.now(),test:false};deals.set(d.id,d);enqueue(d);render()},16000)}
 }
 </script>
 </body>
