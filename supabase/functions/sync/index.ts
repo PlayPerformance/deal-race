@@ -2,7 +2,7 @@
 //
 // A deal counts when it's moved into Credit Check (Working Pipe 30 days, stage 63) or
 // Play Contacted (Forge Finance Pipe, stage 124) this month, Brisbane time.
-// Credit goes to the racer who moved it, else the deal owner. Each deal counts once per month.
+// Credit goes to the racer who moved it, else the deal owner. Each deal counts once per day; the board shows 7am-7pm Brisbane.
 //
 // Secrets: AC_URL, AC_KEY  (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are provided by Supabase)
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
@@ -10,9 +10,10 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 const REPS: Record<string, string> = { '15': 'ryan', '11': 'timmy', '25': 'bailey', '26': 'lior', '17': 'preston' };
 const STAGES: Record<string, string> = { '63': 'Credit Check', '124': 'Play Contacted' };
 const GROUPS = [7, 8];
-const H = 3600e3, BNE = 10 * H, TIME_BUDGET = 50e3, VER = 2; // runs every minute, so stay under 60s
+const H = 3600e3, BNE = 10 * H, TIME_BUDGET = 50e3, VER = 3; // runs every minute, so stay under 60s
 
 const monthKey = (t: number) => { const d = new Date(t + BNE); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
+const dayKey = (t: number) => new Date(t + BNE).toISOString().slice(0, 10);
 const monthStart = (t: number) => { const d = new Date(t + BNE); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - BNE; };
 const iso = (t: number) => new Date(t).toISOString().replace(/\.\d+Z$/, '+00:00');
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -39,8 +40,6 @@ Deno.serve(async req => {
     const { data: s } = await sb.from('settings').select('last_poll').eq('id', 1).single();
     const ms = monthStart(Date.now()), mk = monthKey(Date.now());
     let last = Number(s?.last_poll) || 0;
-    const { data: have0 } = await sb.from('deals').select('deal_id').eq('month', mk).eq('test', false);
-    const have = new Set((have0 || []).map(r => r.deal_id));
 
     while (Date.now() - started < TIME_BUDGET) {
       const from = Math.max(ms, last - 10 * 60e3), to = Math.min(Date.now(), from + H);
@@ -49,7 +48,7 @@ Deno.serve(async req => {
         const p = await ac(`deals?filters[group]=${g}&filters[updated_after]=${encodeURIComponent(iso(from))}&filters[updated_before]=${encodeURIComponent(iso(to))}&limit=100&offset=${off}`);
         const ds = p.deals || []; list.push(...ds); if (ds.length < 100) break;
       }
-      const ids = list.map(d => String(d.id)).filter(id => !have.has(id));
+      const ids = list.map(d => String(d.id));
       const seen = new Map<string, string>();
       for (let i = 0; i < ids.length; i += 200) {
         const { data } = await sb.from('checked').select('deal_id,mdate').eq('ver', VER).in('deal_id', ids.slice(i, i + 200));
@@ -58,17 +57,19 @@ Deno.serve(async req => {
       let finished = true;
       for (const d of list) {
         const id = String(d.id);
-        if (have.has(id) || seen.get(id) === String(d.mdate)) continue;
+        if (seen.get(id) === String(d.mdate)) continue;
         if (Date.now() - started > TIME_BUDGET) { finished = false; break; }
         const acts: any[] = (await ac(`deals/${id}/dealActivities?limit=100`)).dealActivities || [];
-        const hit = acts
-          .filter(a => a.dataType === 'd_stageid' && STAGES[a.dataAction] && a.deleted !== '1' && Date.parse(a.cdate) >= ms)
-          .sort((a, b) => Date.parse(a.cdate) - Date.parse(b.cdate))
-          .find(a => REPS[String(a.userid)] || REPS[String(d.owner)]);
-        if (hit) {
+        // one count per deal per day (the race resets daily); first qualifying move each day wins
+        const byDay = new Map<string, any>();
+        for (const a of acts.filter(a => a.dataType === 'd_stageid' && STAGES[a.dataAction] && a.deleted !== '1' && Date.parse(a.cdate) >= ms)
+          .sort((a, b) => Date.parse(a.cdate) - Date.parse(b.cdate))) {
+          if (!(REPS[String(a.userid)] || REPS[String(d.owner)])) continue;
+          const dk = dayKey(Date.parse(a.cdate)); if (!byDay.has(dk)) byDay.set(dk, a);
+        }
+        for (const [dk, hit] of byDay) {
           const at = Date.parse(hit.cdate);
-          await sb.from('deals').upsert({ id: `${monthKey(at)}:${id}`, month: monthKey(at), deal_id: id, rep: REPS[String(hit.userid)] || REPS[String(d.owner)], stage: STAGES[hit.dataAction], at, test: false }, { onConflict: 'id', ignoreDuplicates: true });
-          have.add(id);
+          await sb.from('deals').upsert({ id: `${dk}:${id}`, month: monthKey(at), deal_id: id, rep: REPS[String(hit.userid)] || REPS[String(d.owner)], stage: STAGES[hit.dataAction], at, test: false }, { onConflict: 'id', ignoreDuplicates: true });
         }
         await sb.from('checked').upsert({ deal_id: id, mdate: String(d.mdate), ver: VER });
         await sleep(200); // ActiveCampaign allows about 5 requests a second
