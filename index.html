@@ -153,6 +153,8 @@ button,input{font:inherit}
 @keyframes plxA{0%{transform:scale(1.02) translate(2.5%,1%)}100%{transform:scale(1.12) translate(-3%,-1.5%)}}
 @keyframes plxB{0%{transform:scale(1.04) translate(-2%,.5%)}100%{transform:scale(1.18) translate(3%,-1%)}}
 .depth{position:absolute;left:50%;top:50%;width:max(100vw,177.78vh);height:max(100vh,56.25vw);transform:translate(-50%,-50%) scale(1.09)}
+.big img.solo{left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%;animation:solo 30s ease-out forwards}
+@keyframes solo{0%{transform:scale(1)}100%{transform:scale(1.08) translate(-1.5%,1%)}}
 .big .depth img{position:absolute;display:block;object-fit:fill}
 .big .depth .d0{left:0;top:0;width:100%;height:100%;animation:dz0 30s ease-in-out forwards}
 .big .depth .dl{height:auto}
@@ -325,10 +327,11 @@ const LOCAL_PHOTOS={
  ryan:{face:'assets/reps/ryan-face.jpg',poster:'assets/reps/ryan.jpg',focus:['44%','36%'],side:'right'},
  preston:{face:'assets/reps/preston-face.jpg',poster:'assets/reps/preston.jpg',focus:['30%','42%'],side:'right'},
  lior:{face:'assets/reps/lior-face.jpg',poster:'assets/reps/lior.jpg',focus:['52%','55%'],side:'top'},
+ bailey:{face:'assets/reps/bailey-face.jpg',poster:'assets/reps/bailey.jpg',focus:['62%','45%'],side:'top',solo:true},
 };
 const upl=k=>{const u=cfg.photos&&cfg.photos[k];return typeof u==='string'&&BASE&&u.startsWith(BASE+'/storage/v1/object/public/photos/')?u:''};
 const img=k=>upl(k)||(LOCAL_PHOTOS[k]&&LOCAL_PHOTOS[k].face)||'';
-const posterImg=k=>upl(k)?{src:upl(k),focus:['50%','42%']}:LOCAL_PHOTOS[k]?{src:LOCAL_PHOTOS[k].poster,focus:LOCAL_PHOTOS[k].focus,side:LOCAL_PHOTOS[k].side}:null;
+const posterImg=k=>upl(k)?{src:upl(k),focus:['50%','42%']}:LOCAL_PHOTOS[k]?{src:LOCAL_PHOTOS[k].poster,focus:LOCAL_PHOTOS[k].focus,side:LOCAL_PHOTOS[k].side,solo:LOCAL_PHOTOS[k].solo}:null;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 // photo into an element (keeps the racer face crop when there's no photo)
 function photoInto(el,r){const u=img(r.k);if(el.dataset.u===u)return;el.dataset.u=u;el.textContent='';if(u){const i=new Image();i.src=u;i.alt=r.name;el.append(i)}}
@@ -396,7 +399,7 @@ function countUp(el,to){if(calm){el.textContent=to;return}const from=Math.max(0,
 function show(o){o.classList.remove('show');void o.offsetWidth;o.classList.add('show')}
 function poster(r){$('over').classList.remove('nearly');const b=$('bigFace');b.textContent='';const pi=posterImg(r.k);$('over').classList.toggle('right',!!(pi&&pi.side==='right'));$('over').classList.toggle('topside',!!(pi&&pi.side==='top'));
  if(pi){b.style.setProperty('--fx',pi.focus[0]);b.style.setProperty('--fy',pi.focus[1]);
-  for(const c of ['l1','l2']){const i=new Image();i.src=pi.src;i.alt=c==='l2'?r.name:'';i.className=c;b.append(i)}}
+  for(const c of pi.solo?['solo']:['l1','l2']){const i=new Image();i.src=pi.src;i.alt=c==='l1'?'':r.name;i.className=c;b.append(i)}}
  else{const i=new Image();i.src='assets/racer.webp';i.className='sprite';i.alt=r.name;b.append(i)}
  const line=(t)=>(t+'   ★   ').repeat(14);$('tape1').textContent=line('DEAL CLOSED');$('tape2').textContent=line(r.name.toUpperCase()+' STRIKES AGAIN')}
 function nearly(d){const o=$('over'),b=$('bigFace');o.style.setProperty('--c','#ffad42');o.classList.remove('right','topside');o.classList.add('nearly');b.textContent='';parts=[];
