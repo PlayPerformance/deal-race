@@ -523,6 +523,8 @@ $('ref').onclick=poll;
 
 // ---------- boot ----------
 render();setInterval(()=>{const [l,v]=clock();$('clk').textContent=l;$('mtotal').textContent=v},30e3);
+// pick up new versions of this page by itself (checks every 5 minutes, never mid-celebration)
+{let base=null;const ver=async()=>{try{const t=await (await fetch(location.pathname,{cache:'no-store'})).text();if(base===null)base=t;else if(t!==base&&!showing)location.reload()}catch(e){}};ver();setInterval(ver,5*60e3)}
 const demo=location.hash==='#demo';
 if(!demo&&(!BASE||!KEY||/YOUR-/.test(BASE+KEY))){setLive('warn','Add your Supabase details to config.js')}
 else if(!demo){poll();setInterval(poll,15000);
