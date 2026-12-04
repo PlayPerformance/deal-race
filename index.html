@@ -184,7 +184,6 @@ button,input{font:inherit}
 .msg p:empty{display:none}
 .over.right .msg{left:auto;right:5vw;text-align:right}.over.right .msg .row{justify-content:flex-end}.over.right .msg .kick{transform:rotate(3deg)}
 .over.right .shade{background:linear-gradient(270deg,rgba(0,0,0,.82) 0%,rgba(0,0,0,.45) 34%,rgba(0,0,0,0) 62%),linear-gradient(0deg,rgba(0,0,0,.7),transparent 40%),radial-gradient(120% 100% at 40% 40%,transparent 55%,rgba(0,0,0,.6))}
-.over.right .stamp{right:auto;left:5vw}
 .over.right .msg h2{animation-name:slideR}@keyframes slideR{from{transform:translateX(18vw);opacity:0}to{opacity:1}}
 .msg .row{display:flex;gap:4vw;margin-top:2vh;flex-wrap:wrap}
 .msg .row div{opacity:0}
@@ -307,6 +306,7 @@ const bneTime=t=>new Date(t).toLocaleString('en-AU',{timeZone:'Australia/Brisban
 const LOCAL_PHOTOS={
  timmy:{face:'assets/reps/timmy-face.jpg',poster:'assets/reps/timmy.jpg',focus:['50%','38%']},
  ryan:{face:'assets/reps/ryan-face.jpg',poster:'assets/reps/ryan.jpg',focus:['44%','36%'],side:'right'},
+ preston:{face:'assets/reps/preston-face.jpg',poster:'assets/reps/preston.jpg',focus:['30%','42%'],side:'right'},
 };
 const upl=k=>{const u=cfg.photos&&cfg.photos[k];return typeof u==='string'&&BASE&&u.startsWith(BASE+'/storage/v1/object/public/photos/')?u:''};
 const img=k=>upl(k)||(LOCAL_PHOTOS[k]&&LOCAL_PHOTOS[k].face)||'';
